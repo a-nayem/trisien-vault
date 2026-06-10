@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spectre Vault</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a1628;--surface:#0f1f3d;--surface2:#162847;--surface3:#1d3461;--surface4:#243970;
+  --border:rgba(56,189,248,0.12);--border2:rgba(56,189,248,0.22);
+  --text:#f0f6ff;--text2:#c8daf5;--text3:#8aaad4;--text4:#5a7aaa;
+  --accent:#38bdf8;--accent2:#0ea5e9;--accent-dim:rgba(56,189,248,0.12);
+  --blue:#38bdf8;--green:#34d399;--amber:#fbbf24;--red:#f87171;--purple:#a78bfa;--teal:#22d3ee;
+  --mono:'Space Mono',monospace;--sans:'Syne',sans-serif;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--sans)}
+
+/* ── TOPBAR ── */
+.topbar{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--border);background:var(--surface);position:relative;z-index:100;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,0.06)}
+.logo{display:flex;align-items:center;gap:9px}
+.logo-mark{width:26px;height:26px;background:var(--accent);border-radius:4px;display:flex;align-items:center;justify-content:center}
+.logo-mark svg{width:14px;height:14px}
+.logo-name{font-size:13px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:var(--text)}
+.logo-tag{font-size:9px;font-family:var(--mono);color:var(--text3);letter-spacing:0.08em}
+.topbar-center{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--text3)}
+.topbar-center .sep{color:var(--border2)}
+.topbar-right{display:flex;align-items:center;gap:14px}
+.model-pill{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 12px}
+.model-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);animation:pulse 2s infinite}
+.model-name{font-family:var(--mono);font-size:10px;color:var(--text2);letter-spacing:0.04em}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff}
+
+/* ── SHELL ── */
+.shell{display:flex;height:calc(100vh - 52px)}
+
+/* ── SIDEBAR ── */
+.sidebar{width:210px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.sidebar::-webkit-scrollbar{width:3px}.sidebar::-webkit-scrollbar-thumb{background:var(--border2)}
+.nav-block{padding:16px 0 8px}
+.nav-label{font-size:9px;letter-spacing:0.14em;color:var(--text4);padding:0 16px;margin-bottom:6px;text-transform:uppercase;font-family:var(--mono)}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 16px;cursor:pointer;font-size:12px;color:var(--text2);transition:all 0.12s;position:relative;user-select:none}
+.nav-item:hover{color:var(--text);background:var(--surface2)}
+.nav-item.active{color:var(--accent);background:rgba(77,127,255,0.1)}
+.nav-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent)}
+.nav-icon{width:14px;height:14px;flex-shrink:0;opacity:0.6}
+.nav-item.active .nav-icon{opacity:1}
+.nav-arrow{margin-left:auto;font-size:10px;transition:transform 0.2s;color:var(--text3)}
+.nav-arrow.open{transform:rotate(90deg)}
+.agents-drop{display:none;background:var(--bg)}
+.agents-drop.open{display:block}
+.agent-nav-item{display:flex;align-items:center;gap:8px;padding:7px 16px 7px 36px;cursor:pointer;font-size:11px;color:var(--text3);transition:all 0.12s;font-family:var(--mono)}
+.agent-nav-item:hover{color:var(--text2);background:var(--surface2)}
+.agent-nav-item.active{color:var(--accent2)}
+.agent-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.sidebar-bottom{margin-top:auto;padding:14px 16px;border-top:1px solid var(--border)}
+.sidebar-stat{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:6px}
+.sidebar-stat span:last-child{color:var(--text2)}
+
+/* ── CONTENT AREA ── */
+.content{flex:1;display:flex;overflow:hidden}
+
+/* ── MAIN PANEL ── */
+.main-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+/* ── TOP ROW (greeting + graph) ── */
+.top-row{display:grid;grid-template-columns:1fr 1.1fr;gap:0;border-bottom:1px solid var(--border);flex:2;min-height:0;overflow:hidden}
+
+/* ── ELUSIVE TERMINAL ── */
+.elusive-panel{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface2);flex-shrink:0}
+.panel-title{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase}
+.panel-badge{font-family:var(--mono);font-size:9px;padding:2px 8px;border-radius:3px;background:rgba(71,255,138,0.1);color:var(--green);border:1px solid rgba(71,255,138,0.2)}
+.terminal-body{flex:1;padding:14px;overflow-y:auto;font-family:var(--mono);font-size:11px;line-height:1.7}
+.terminal-body::-webkit-scrollbar{width:3px}.terminal-body::-webkit-scrollbar-thumb{background:var(--border2)}
+.t-greeting{font-size:15px;font-weight:700;font-family:var(--sans);color:var(--accent);margin-bottom:4px}
+.t-sub{font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:14px}
+.t-line{margin-bottom:3px;color:var(--text2)}
+.t-line .prompt{color:var(--text3)}
+.t-line .cmd{color:var(--accent)}
+.t-line .out{color:var(--text2)}
+.t-line .ok{color:var(--green)}
+.t-line .warn{color:var(--amber)}
+.t-line .info{color:var(--blue)}
+.t-divider{border:none;border-top:1px solid var(--border);margin:10px 0}
+.t-question{background:var(--accent-dim);border:1px solid rgba(26,86,219,0.15);border-radius:4px;padding:10px 12px;margin-top:10px}
+.t-q-label{font-size:9px;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px}
+.t-q-text{font-size:12px;color:var(--text);line-height:1.5}
+.t-cursor{display:inline-block;width:7px;height:12px;background:var(--accent);animation:blink 1s step-end infinite;vertical-align:text-bottom;margin-left:2px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.t-options{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.t-opt{font-family:var(--mono);font-size:10px;padding:4px 10px;border:1px solid var(--border2);border-radius:3px;cursor:pointer;color:var(--text3);transition:all 0.12s;background:var(--surface)}
+.t-opt:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+
+.graph-panel{display:flex;flex-direction:column;overflow:hidden;background:#080e24}
+.graph-canvas-wrap{flex:1;position:relative;overflow:hidden}
+#knowledgeGraph{width:100%;height:100%;display:block}
+.graph-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.graph-label{position:absolute;font-family:var(--mono);font-size:9px;color:rgba(255,255,255,0.85);background:rgba(10,12,20,0.6);padding:1px 5px;border-radius:2px;transform:translate(-50%,-150%);white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,0.8)}
+.node-tooltip{position:absolute;background:rgba(8,14,36,0.97);border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:10px 12px;font-size:11px;pointer-events:none;display:none;z-index:50;max-width:220px;box-shadow:0 4px 20px rgba(0,0,0,0.6)}
+.tooltip-title{font-weight:700;color:#fff;margin-bottom:3px;font-size:12px}
+.tooltip-tag{font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:3px;margin-bottom:6px;display:inline-block}
+.tooltip-body{color:rgba(255,255,255,0.55);line-height:1.5;font-size:11px}
+.graph-controls{position:absolute;bottom:10px;right:10px;display:flex;gap:5px;z-index:10}
+.graph-ctrl-btn{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.5);font-family:var(--mono);font-size:9px;padding:4px 8px;border-radius:3px;cursor:pointer;transition:all 0.12s}
+.graph-ctrl-btn:hover{background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.35);color:#fff}
+
+/* ── PERFORMANCE PANEL ── */
+.perf-panel{border-top:1px solid var(--border);flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:var(--surface)}
+.perf-body{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:0;overflow:hidden}
+.agent-perf{border-right:1px solid var(--border);padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.agent-perf:last-child{border-right:none}
+.ap-name{font-size:11px;font-weight:700;margin-bottom:2px}
+.ap-role{font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:6px}
+.ap-stats{display:flex;flex-direction:column;gap:4px}
+.ap-stat-row{display:flex;justify-content:space-between;align-items:center}
+.ap-stat-label{font-family:var(--mono);font-size:9px;color:var(--text3)}
+.ap-stat-val{font-family:var(--mono);font-size:10px;font-weight:700}
+.mini-bar-bg{height:3px;background:var(--surface3);border-radius:2px;margin-top:2px;overflow:hidden}
+.mini-bar-fill{height:100%;border-radius:2px}
+.ap-chart{flex:1;display:flex;align-items:flex-end;gap:2px;padding-top:4px}
+.ap-bar{flex:1;border-radius:2px 2px 0 0;min-height:2px}
+
+/* ── CHAT PANEL ── */
+.chat-panel{width:300px;min-width:200px;max-width:600px;border-left:1px solid var(--border);display:flex;flex-direction:column;background:var(--surface);flex-shrink:0;position:relative}
+.resize-handle{position:absolute;left:-3px;top:0;bottom:0;width:6px;cursor:ew-resize;z-index:10;background:transparent}
+.resize-handle:hover,.resize-handle.dragging{background:rgba(26,86,219,0.12)}
+.chat-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface2);flex-shrink:0}
+.chat-agent-selector{display:flex;gap:4px}
+.chat-agent-btn{font-family:var(--mono);font-size:9px;padding:3px 8px;border-radius:3px;border:1px solid var(--border);cursor:pointer;color:var(--text3);background:var(--surface);transition:all 0.12s}
+.chat-agent-btn:hover,.chat-agent-btn.active{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.chat-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.chat-messages::-webkit-scrollbar{width:3px}.chat-messages::-webkit-scrollbar-thumb{background:var(--border2)}
+.msg{max-width:85%;padding:8px 11px;border-radius:6px;font-size:12px;line-height:1.5}
+.msg.agent{background:var(--surface);border:1px solid var(--border);color:var(--text2);align-self:flex-start}
+.msg.agent .msg-from{font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.06em}
+.msg.user{background:var(--accent-dim);border:1px solid rgba(26,86,219,0.2);color:var(--text);align-self:flex-end}
+.chat-input-area{padding:10px;border-top:1px solid var(--border);flex-shrink:0;background:var(--surface)}
+.chat-input-wrap{display:flex;gap:6px;align-items:flex-end}
+.chat-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:8px 10px;font-size:11px;color:var(--text);font-family:var(--sans);resize:none;outline:none;min-height:34px;max-height:80px}
+.chat-input:focus{border-color:var(--accent)}
+.chat-send{background:var(--accent);border:none;color:#fff;width:32px;height:32px;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.12s}
+.chat-send:hover{background:var(--accent2)}
+
+/* ── AGENT DASHBOARD VIEW ── */
+.agent-view{display:none;flex:1;flex-direction:column;overflow:hidden}
+.agent-view.active{display:flex}
+.agent-dash-body{flex:1;overflow-y:auto;padding:20px}
+.agent-dash-body::-webkit-scrollbar{width:4px}.agent-dash-body::-webkit-scrollbar-thumb{background:var(--border2)}
+.a-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.a-stat{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:14px}
+.a-stat-label{font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px}
+.a-stat-val{font-size:22px;font-weight:800;line-height:1}
+.a-stat-sub{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:4px}
+.a-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.a-box{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px}
+.a-box-title{font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.a-log{display:flex;flex-direction:column;gap:6px}
+.a-log-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.a-log-item:last-child{border-bottom:none}
+.a-log-dot{width:6px;height:6px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.a-log-text{font-size:11px;color:var(--text2);line-height:1.5}
+.a-log-time{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px}
+.kb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kb-card{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:12px;cursor:pointer;transition:border-color 0.12s}
+.kb-card:hover{border-color:var(--border2)}
+.kb-card-tag{font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:3px;display:inline-block;margin-bottom:8px}
+.kb-card-title{font-size:12px;font-weight:700;margin-bottom:6px}
+.kb-card-body{font-size:11px;color:var(--text3);line-height:1.5}
+
+/* ── DASHBOARD VIEW ── */
+.dash-view{display:none;flex:1;flex-direction:column;overflow:hidden;min-height:0}
+.dash-view.active{display:flex}
+
+/* ── ADD NOTE / PROJECT ── */
+.form-view{display:none;flex:1;flex-direction:column;overflow:hidden}
+.form-view.active{display:flex}
+.form-body{flex:1;overflow-y:auto;padding:24px}
+.form-title{font-size:18px;font-weight:700;margin-bottom:6px}
+.form-sub{font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:24px}
+.form-field{margin-bottom:16px}
+.form-label{font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;display:block}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:10px 12px;font-size:12px;color:var(--text);font-family:var(--sans);outline:none;transition:border-color 0.12s}
+.form-input:focus{border-color:var(--border2)}
+textarea.form-input{min-height:120px;resize:vertical}
+.form-row{display:flex;gap:12px}
+.form-row .form-field{flex:1}
+.btn-submit{background:var(--accent);color:#fff;border:none;padding:10px 20px;border-radius:4px;font-size:11px;font-weight:700;font-family:var(--sans);text-transform:uppercase;letter-spacing:0.08em;cursor:pointer;transition:background 0.12s}
+.btn-submit:hover{background:var(--accent2)}
+
+/* scrollbars */
+.agent-dash-body::-webkit-scrollbar{width:3px}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 14 14" fill="none"><path d="M2 7L6 3L12 9M6 11L12 5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </div>
+    <div>
+      <div class="logo-name">Spectre Vault</div>
+      <div class="logo-tag">Agentic Second Brain · v0.4</div>
+    </div>
+  </div>
+  <div class="topbar-center">
+    <span>4 agents online</span><span class="sep">·</span>
+    <span style="color:var(--green)">● all systems nominal</span><span class="sep">·</span>
+    <span>342 knowledge nodes</span>
+  </div>
+  <div class="topbar-right">
+    <div class="model-pill">
+      <div class="model-dot"></div>
+      <span class="model-name">DeepSeek-R1 · 70B · local</span>
+    </div>
+    <div class="avatar">SF</div>
+  </div>
+</div>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="nav-block">
+      <div class="nav-item active" onclick="showView('dashboard', this)">
+        <svg class="nav-icon" viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="1" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="1" y="8" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="8" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3" opacity="0.4"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="showView('notes', this)">
+        <svg class="nav-icon" viewBox="0 0 14 14" fill="none"><rect x="2" y="1" width="10" height="12" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 4.5h5M4.5 7h5M4.5 9.5h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Add Note
+      </div>
+      <div class="nav-item" onclick="showView('projects', this)">
+        <svg class="nav-icon" viewBox="0 0 14 14" fill="none"><path d="M1 3.5h12M1 7h12M1 10.5h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        Add Project
+      </div>
+    </div>
+
+    <div class="nav-block" style="border-top:1px solid var(--border);padding-top:14px">
+      <div class="nav-label">Agents</div>
+      <div class="nav-item" id="agents-toggle" onclick="toggleAgents()">
+        <svg class="nav-icon" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="5" r="3" stroke="currentColor" stroke-width="1.3"/><path d="M1 13c0-3 2.5-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        Agents
+        <span class="nav-arrow" id="agents-arrow">›</span>
+      </div>
+      <div class="agents-drop" id="agents-drop">
+        <div class="agent-nav-item" onclick="showAgent('analyst')">
+          <div class="agent-dot" style="background:var(--blue)"></div>Analyst
+        </div>
+        <div class="agent-nav-item" onclick="showAgent('negotiator')">
+          <div class="agent-dot" style="background:var(--green)"></div>Negotiator
+        </div>
+        <div class="agent-nav-item" onclick="showAgent('researcher')">
+          <div class="agent-dot" style="background:var(--purple)"></div>Researcher
+        </div>
+        <div class="agent-nav-item" onclick="showAgent('communicator')">
+          <div class="agent-dot" style="background:var(--amber)"></div>Communicator
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-stat"><span>Nodes indexed</span><span>342</span></div>
+      <div class="sidebar-stat"><span>Tasks run</span><span>1,847</span></div>
+      <div class="sidebar-stat"><span>Memory used</span><span>4.2 GB</span></div>
+      <div style="height:3px;background:var(--surface3);border-radius:2px;margin-top:4px"><div style="width:34%;height:100%;background:var(--accent);border-radius:2px;opacity:0.7"></div></div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- MAIN PANEL -->
+    <div class="main-panel">
+
+      <!-- DASHBOARD VIEW -->
+      <div class="dash-view active" id="view-dashboard">
+
+        <!-- TOP ROW -->
+        <div class="top-row">
+
+          <!-- ELUSIVE TERMINAL -->
+          <div class="elusive-panel">
+            <div class="panel-header">
+              <span class="panel-title">elusive · main interface</span>
+              <span class="panel-badge">● ONLINE</span>
+            </div>
+            <div class="terminal-body">
+              <div class="t-greeting">My Elusive Terminal</div>
+              <div class="t-sub">// Initialised · DeepSeek-R1 70B · local · Qdrant memory active</div>
+
+              <div class="t-line"><span class="prompt">sys » </span><span class="ok">agent registry loaded · 4 agents · all nominal</span></div>
+              <div class="t-line"><span class="prompt">sys » </span><span class="info">knowledge base · 342 nodes indexed · last sync 4m ago</span></div>
+              <div class="t-line"><span class="prompt">sys » </span><span class="out">episodic memory · 1,847 task records · recall ready</span></div>
+              <div class="t-line"><span class="prompt">sys » </span><span class="ok">vector store · Qdrant · 128-dim embeddings · healthy</span></div>
+              <hr class="t-divider">
+              <div class="t-line"><span class="prompt">analyst » </span><span class="out">processed 14 data batches overnight · 3 anomalies flagged</span></div>
+              <div class="t-line"><span class="prompt">negotiator » </span><span class="out">Nash equilibrium model updated · 2 strategy trees cached</span></div>
+              <div class="t-line"><span class="prompt">researcher » </span><span class="out">12 papers indexed · game theory · statistical modelling</span></div>
+              <div class="t-line"><span class="prompt">communicator » </span><span class="out">communication framework synced · 8 new templates staged</span></div>
+              <hr class="t-divider">
+              <div class="t-question">
+                <div class="t-q-label">elusive · awaiting instruction</div>
+                <div class="t-q-text">Good morning, SF. All agents are live and knowledge base is current. How would you like to proceed?<span class="t-cursor"></span></div>
+                <div class="t-options">
+                  <div class="t-opt" onclick="setTerminalMode('run')">Run analysis task</div>
+                  <div class="t-opt" onclick="setTerminalMode('review')">Review flagged anomalies</div>
+                  <div class="t-opt" onclick="setTerminalMode('sync')">Sync knowledge base</div>
+                  <div class="t-opt" onclick="setTerminalMode('report')">Generate report</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KNOWLEDGE GRAPH -->
+          <div class="graph-panel">
+            <div class="panel-header" style="background:#080e24;border-bottom:1px solid rgba(255,255,255,0.08)">
+              <span class="panel-title" style="color:rgba(255,255,255,0.5)">knowledge base · 3d graph view</span>
+              <span style="font-family:var(--mono);font-size:9px;color:rgba(255,255,255,0.3)">342 nodes · drag to rotate · scroll to zoom</span>
+            </div>
+            <div class="graph-canvas-wrap">
+              <canvas id="knowledgeGraph"></canvas>
+              <div class="graph-labels" id="graphLabels"></div>
+              <div class="node-tooltip" id="nodeTooltip">
+                <div class="tooltip-title" id="ttTitle"></div>
+                <div class="tooltip-tag" id="ttTag"></div>
+                <div class="tooltip-body" id="ttBody"></div>
+              </div>
+              <div class="graph-controls">
+                <button class="graph-ctrl-btn" onclick="resetCamera()">Reset</button>
+                <button class="graph-ctrl-btn" onclick="toggleLabels()">Labels</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PERFORMANCE PANEL -->
+        <div class="perf-panel">
+          <div class="panel-header">
+            <span class="panel-title">agent performance · processing metrics</span>
+            <span style="font-family:var(--mono);font-size:9px;color:var(--text3)">last 7 cycles</span>
+          </div>
+          <div class="perf-body">
+            <!-- Analyst -->
+            <div class="agent-perf">
+              <div>
+                <div class="ap-name" style="color:var(--blue)">Analyst</div>
+                <div class="ap-role">Statistical Modelling · Anomaly Detection</div>
+              </div>
+              <div class="ap-stats">
+                <div class="ap-stat-row"><span class="ap-stat-label">Tasks run</span><span class="ap-stat-val" style="color:var(--blue)">847</span></div>
+                <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:84%;background:var(--blue)"></div></div>
+                <div class="ap-stat-row"><span class="ap-stat-label">Avg latency</span><span class="ap-stat-val" style="color:var(--text2)">1.2s</span></div>
+                <div class="ap-stat-row"><span class="ap-stat-label">Data processed</span><span class="ap-stat-val" style="color:var(--text2)">2.1 GB</span></div>
+              </div>
+              <div class="ap-chart" id="chart-analyst"></div>
+            </div>
+            <!-- Negotiator -->
+            <div class="agent-perf">
+              <div>
+                <div class="ap-name" style="color:var(--green)">Negotiator</div>
+                <div class="ap-role">Nash Equilibrium · Strategy Trees</div>
+              </div>
+              <div class="ap-stats">
+                <div class="ap-stat-row"><span class="ap-stat-label">Tasks run</span><span class="ap-stat-val" style="color:var(--green)">312</span></div>
+                <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:61%;background:var(--green)"></div></div>
+                <div class="ap-stat-row"><span class="ap-stat-label">Avg latency</span><span class="ap-stat-val" style="color:var(--text2)">2.4s</span></div>
+                <div class="ap-stat-row"><span class="ap-stat-label">Models cached</span><span class="ap-stat-val" style="color:var(--text2)">14</span></div>
+              </div>
+              <div class="ap-chart" id="chart-negotiator"></div>
+            </div>
+            <!-- Researcher -->
+            <div class="agent-perf">
+              <div>
+                <div class="ap-name" style="color:var(--purple)">Researcher</div>
+                <div class="ap-role">Paper Indexing · Concept Extraction</div>
+              </div>
+              <div class="ap-stats">
+                <div class="ap-stat-row"><span class="ap-stat-label">Tasks run</span><span class="ap-stat-val" style="color:var(--purple)">503</span></div>
+                <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:73%;background:var(--purple)"></div></div>
+                <div class="ap-stat-row"><span class="ap-stat-label">Papers indexed</span><span class="ap-stat-val" style="color:var(--text2)">1,240</span></div>
+                <div class="ap-stat-row"><span class="ap-stat-label">Concepts mapped</span><span class="ap-stat-val" style="color:var(--text2)">342</span></div>
+              </div>
+              <div class="ap-chart" id="chart-researcher"></div>
+            </div>
+            <!-- Communicator -->
+            <div class="agent-perf">
+              <div>
+                <div class="ap-name" style="color:var(--amber)">Communicator</div>
+                <div class="ap-role">Message Framing · Tone Calibration</div>
+              </div>
+              <div class="ap-stats">
+                <div class="ap-stat-row"><span class="ap-stat-label">Tasks run</span><span class="ap-stat-val" style="color:var(--amber)">185</span></div>
+                <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:42%;background:var(--amber)"></div></div>
+                <div class="ap-stat-row"><span class="ap-stat-label">Templates staged</span><span class="ap-stat-val" style="color:var(--text2)">8</span></div>
+                <div class="ap-stat-row"><span class="ap-stat-label">Frameworks loaded</span><span class="ap-stat-val" style="color:var(--text2)">6</span></div>
+              </div>
+              <div class="ap-chart" id="chart-communicator"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADD NOTE VIEW -->
+      <div class="form-view" id="view-notes">
+        <div class="form-body">
+          <div class="form-title">Add Note</div>
+          <div class="form-sub">// Notes are embedded into the knowledge graph and indexed by all agents</div>
+          <div class="form-field"><label class="form-label">Title</label><input class="form-input" type="text" placeholder="Note title..."></div>
+          <div class="form-row">
+            <div class="form-field"><label class="form-label">Category</label>
+              <select class="form-input" style="cursor:pointer"><option>Research</option><option>Strategy</option><option>Analysis</option><option>Communication</option><option>Personal</option></select>
+            </div>
+            <div class="form-field"><label class="form-label">Agent Tag</label>
+              <select class="form-input" style="cursor:pointer"><option>Analyst</option><option>Negotiator</option><option>Researcher</option><option>Communicator</option><option>All Agents</option></select>
+            </div>
+          </div>
+          <div class="form-field"><label class="form-label">Content</label><textarea class="form-input" placeholder="Write your note in markdown..."></textarea></div>
+          <div class="form-field"><label class="form-label">Tags (comma separated)</label><input class="form-input" type="text" placeholder="nash-equilibrium, game-theory, decision..."></div>
+          <button class="btn-submit">Embed into Knowledge Base</button>
+        </div>
+      </div>
+
+      <!-- ADD PROJECT VIEW -->
+      <div class="form-view" id="view-projects">
+        <div class="form-body">
+          <div class="form-title">Add Project</div>
+          <div class="form-sub">// Projects are assigned to agents and tracked in the episodic memory system</div>
+          <div class="form-field"><label class="form-label">Project Name</label><input class="form-input" type="text" placeholder="Project name..."></div>
+          <div class="form-row">
+            <div class="form-field"><label class="form-label">Lead Agent</label>
+              <select class="form-input" style="cursor:pointer"><option>Analyst</option><option>Negotiator</option><option>Researcher</option><option>Communicator</option></select>
+            </div>
+            <div class="form-field"><label class="form-label">Priority</label>
+              <select class="form-input" style="cursor:pointer"><option>High</option><option>Medium</option><option>Low</option></select>
+            </div>
+          </div>
+          <div class="form-field"><label class="form-label">Objective</label><textarea class="form-input" placeholder="Describe what this project should accomplish..."></textarea></div>
+          <div class="form-row">
+            <div class="form-field"><label class="form-label">Start Date</label><input class="form-input" type="date"></div>
+            <div class="form-field"><label class="form-label">Target Date</label><input class="form-input" type="date"></div>
+          </div>
+          <div class="form-field"><label class="form-label">Knowledge Sources (node IDs)</label><input class="form-input" type="text" placeholder="e.g. nash-001, stat-modeling-003..."></div>
+          <button class="btn-submit">Create Project & Assign Agent</button>
+        </div>
+      </div>
+
+      <!-- AGENT VIEWS -->
+      <div class="agent-view" id="view-agent-analyst">
+        <div class="panel-header" style="flex-shrink:0">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 6px var(--blue)"></div>
+            <span class="panel-title" style="color:var(--blue)">analyst agent · statistical modelling & anomaly detection</span>
+          </div>
+          <span class="panel-badge" style="border-color:rgba(74,158,255,0.3);background:rgba(74,158,255,0.08);color:var(--blue)">● PROCESSING</span>
+        </div>
+        <div class="agent-dash-body">
+          <div class="a-stats">
+            <div class="a-stat"><div class="a-stat-label">Tasks Completed</div><div class="a-stat-val" style="color:var(--blue)">847</div><div class="a-stat-sub">↑ 12 today</div></div>
+            <div class="a-stat"><div class="a-stat-label">Anomalies Flagged</div><div class="a-stat-val" style="color:var(--amber)">3</div><div class="a-stat-sub">requires review</div></div>
+            <div class="a-stat"><div class="a-stat-label">Data Processed</div><div class="a-stat-val" style="color:var(--text)">2.1 GB</div><div class="a-stat-sub">this session</div></div>
+            <div class="a-stat"><div class="a-stat-label">Model Accuracy</div><div class="a-stat-val" style="color:var(--green)">94.2%</div><div class="a-stat-sub">on validation set</div></div>
+          </div>
+          <div class="a-grid">
+            <div class="a-box">
+              <div class="a-box-title"><span style="width:6px;height:6px;border-radius:50%;background:var(--blue)"></span>Recent Task Log</div>
+              <div class="a-log">
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--green)"></div><div><div class="a-log-text">Bayesian regression run on Q2 lead conversion dataset · 94.2% accuracy</div><div class="a-log-time">08:41 · 14m ago</div></div></div>
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--amber)"></div><div><div class="a-log-text">Anomaly detected in pipeline_events table · outlier at row 312 · flagged</div><div class="a-log-time">07:55 · 1h ago</div></div></div>
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--blue)"></div><div><div class="a-log-text">Time-series forecast · 30-day lead volume projection · 3 scenarios generated</div><div class="a-log-time">07:12 · 1.5h ago</div></div></div>
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--green)"></div><div><div class="a-log-text">Correlation matrix computed · market × score × package · 12 significant pairs</div><div class="a-log-time">06:30 · 2.5h ago</div></div></div>
+              </div>
+            </div>
+            <div class="a-box">
+              <div class="a-box-title"><span style="width:6px;height:6px;border-radius:50%;background:var(--blue)"></span>Active Knowledge Sources</div>
+              <div class="kb-grid" style="grid-template-columns:1fr 1fr">
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(74,158,255,0.1);color:var(--blue)">STATISTICS</div><div class="kb-card-title">Bayesian Inference</div><div class="kb-card-body">Prior/posterior update framework for real-time belief revision.</div></div>
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(74,158,255,0.1);color:var(--blue)">MODELLING</div><div class="kb-card-title">Regression Theory</div><div class="kb-card-body">OLS, ridge, lasso — bias-variance tradeoff fundamentals.</div></div>
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(255,179,71,0.1);color:var(--amber)">DETECTION</div><div class="kb-card-title">Anomaly Detection</div><div class="kb-card-body">Isolation Forest and z-score methods for outlier identification.</div></div>
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(74,158,255,0.1);color:var(--blue)">FORECASTING</div><div class="kb-card-title">Time-Series Analysis</div><div class="kb-card-body">ARIMA, seasonal decomposition, trend extraction.</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-view" id="view-agent-negotiator">
+        <div class="panel-header" style="flex-shrink:0">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)"></div>
+            <span class="panel-title" style="color:var(--green)">negotiator agent · nash equilibrium & strategy modelling</span>
+          </div>
+          <span class="panel-badge">● STANDBY</span>
+        </div>
+        <div class="agent-dash-body">
+          <div class="a-stats">
+            <div class="a-stat"><div class="a-stat-label">Tasks Completed</div><div class="a-stat-val" style="color:var(--green)">312</div><div class="a-stat-sub">↑ 4 today</div></div>
+            <div class="a-stat"><div class="a-stat-label">Equilibria Found</div><div class="a-stat-val" style="color:var(--accent)">47</div><div class="a-stat-sub">Nash & Pareto</div></div>
+            <div class="a-stat"><div class="a-stat-label">Strategy Trees</div><div class="a-stat-val" style="color:var(--text)">14</div><div class="a-stat-sub">cached in memory</div></div>
+            <div class="a-stat"><div class="a-stat-label">Win-Rate Est.</div><div class="a-stat-val" style="color:var(--green)">71%</div><div class="a-stat-sub">based on simulations</div></div>
+          </div>
+          <div class="a-grid">
+            <div class="a-box">
+              <div class="a-box-title"><span style="width:6px;height:6px;border-radius:50%;background:var(--green)"></span>Recent Task Log</div>
+              <div class="a-log">
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--green)"></div><div><div class="a-log-text">Prisoner's dilemma payoff matrix updated · 3 new player profiles added</div><div class="a-log-time">06:20 · 2.5h ago</div></div></div>
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--green)"></div><div><div class="a-log-text">Mixed-strategy Nash equilibrium solved for CA market negotiation scenario</div><div class="a-log-time">05:44 · 3h ago</div></div></div>
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--blue)"></div><div><div class="a-log-text">BATNA analysis generated for 3 active proposals · min acceptable terms computed</div><div class="a-log-time">04:30 · 4h ago</div></div></div>
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--purple)"></div><div><div class="a-log-text">Coalition value function evaluated · Shapley values assigned to 5 stakeholders</div><div class="a-log-time">03:10 · 6h ago</div></div></div>
+              </div>
+            </div>
+            <div class="a-box">
+              <div class="a-box-title"><span style="width:6px;height:6px;border-radius:50%;background:var(--green)"></span>Active Knowledge Sources</div>
+              <div class="kb-grid" style="grid-template-columns:1fr 1fr">
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(71,255,138,0.1);color:var(--green)">GAME THEORY</div><div class="kb-card-title">Nash Equilibrium</div><div class="kb-card-body">Pure & mixed strategy equilibria, best-response dynamics.</div></div>
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(71,255,138,0.1);color:var(--green)">NEGOTIATION</div><div class="kb-card-title">BATNA & ZOPA</div><div class="kb-card-body">Reservation price, zone of possible agreement theory.</div></div>
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(168,85,247,0.1);color:var(--purple)">COOPERATIVE</div><div class="kb-card-title">Shapley Values</div><div class="kb-card-body">Fair distribution of cooperative game payoffs.</div></div>
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(71,255,138,0.1);color:var(--green)">STRATEGY</div><div class="kb-card-title">Dominant Strategies</div><div class="kb-card-body">Iterated elimination, dominance reasoning framework.</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-view" id="view-agent-researcher">
+        <div class="panel-header" style="flex-shrink:0">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--purple);box-shadow:0 0 6px var(--purple)"></div>
+            <span class="panel-title" style="color:var(--purple)">researcher agent · paper indexing & concept extraction</span>
+          </div>
+          <span class="panel-badge" style="border-color:rgba(168,85,247,0.3);background:rgba(168,85,247,0.08);color:var(--purple)">● INDEXING</span>
+        </div>
+        <div class="agent-dash-body">
+          <div class="a-stats">
+            <div class="a-stat"><div class="a-stat-label">Papers Indexed</div><div class="a-stat-val" style="color:var(--purple)">1,240</div><div class="a-stat-sub">↑ 12 overnight</div></div>
+            <div class="a-stat"><div class="a-stat-label">Concepts Mapped</div><div class="a-stat-val" style="color:var(--text)">342</div><div class="a-stat-sub">active nodes</div></div>
+            <div class="a-stat"><div class="a-stat-label">Citation Links</div><div class="a-stat-val" style="color:var(--accent)">4,820</div><div class="a-stat-sub">cross-referenced</div></div>
+            <div class="a-stat"><div class="a-stat-label">Embedding Dim</div><div class="a-stat-val" style="color:var(--text)">128d</div><div class="a-stat-sub">Qdrant store</div></div>
+          </div>
+          <div class="a-grid">
+            <div class="a-box">
+              <div class="a-box-title"><span style="width:6px;height:6px;border-radius:50%;background:var(--purple)"></span>Recent Task Log</div>
+              <div class="a-log">
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--purple)"></div><div><div class="a-log-text">Indexed 12 papers on cooperative game theory · 47 new concept links added</div><div class="a-log-time">08:10 · 40m ago</div></div></div>
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--green)"></div><div><div class="a-log-text">Keyword extraction complete · "mechanism design" cluster · 8 nodes updated</div><div class="a-log-time">07:30 · 1.5h ago</div></div></div>
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--purple)"></div><div><div class="a-log-text">Citation graph built for "bounded rationality" · 120 papers · 3 clusters</div><div class="a-log-time">06:45 · 2h ago</div></div></div>
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--blue)"></div><div><div class="a-log-text">Cross-agent knowledge sync · 14 nodes shared with Analyst agent</div><div class="a-log-time">05:20 · 4h ago</div></div></div>
+              </div>
+            </div>
+            <div class="a-box">
+              <div class="a-box-title"><span style="width:6px;height:6px;border-radius:50%;background:var(--purple)"></span>Active Knowledge Sources</div>
+              <div class="kb-grid" style="grid-template-columns:1fr 1fr">
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(168,85,247,0.1);color:var(--purple)">ECONOMICS</div><div class="kb-card-title">Mechanism Design</div><div class="kb-card-body">Incentive-compatible systems, revelation principle.</div></div>
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(168,85,247,0.1);color:var(--purple)">COGNITION</div><div class="kb-card-title">Bounded Rationality</div><div class="kb-card-body">Simon's satisficing model, cognitive limitations in decision.</div></div>
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(74,158,255,0.1);color:var(--blue)">INFORMATION</div><div class="kb-card-title">Information Asymmetry</div><div class="kb-card-body">Signalling, screening, adverse selection models.</div></div>
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(168,85,247,0.1);color:var(--purple)">DYNAMICS</div><div class="kb-card-title">Evolutionary Games</div><div class="kb-card-body">Replicator dynamics, evolutionarily stable strategies.</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-view" id="view-agent-communicator">
+        <div class="panel-header" style="flex-shrink:0">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px var(--amber)"></div>
+            <span class="panel-title" style="color:var(--amber)">communicator agent · message framing & tone calibration</span>
+          </div>
+          <span class="panel-badge" style="border-color:rgba(255,179,71,0.3);background:rgba(255,179,71,0.08);color:var(--amber)">● READY</span>
+        </div>
+        <div class="agent-dash-body">
+          <div class="a-stats">
+            <div class="a-stat"><div class="a-stat-label">Tasks Completed</div><div class="a-stat-val" style="color:var(--amber)">185</div><div class="a-stat-sub">↑ 2 today</div></div>
+            <div class="a-stat"><div class="a-stat-label">Templates Staged</div><div class="a-stat-val" style="color:var(--text)">8</div><div class="a-stat-sub">ready to deploy</div></div>
+            <div class="a-stat"><div class="a-stat-label">Frameworks Loaded</div><div class="a-stat-val" style="color:var(--accent)">6</div><div class="a-stat-sub">comm. models</div></div>
+            <div class="a-stat"><div class="a-stat-label">Tone Profiles</div><div class="a-stat-val" style="color:var(--text)">12</div><div class="a-stat-sub">CA · DE · AU markets</div></div>
+          </div>
+          <div class="a-grid">
+            <div class="a-box">
+              <div class="a-box-title"><span style="width:6px;height:6px;border-radius:50%;background:var(--amber)"></span>Recent Task Log</div>
+              <div class="a-log">
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--amber)"></div><div><div class="a-log-text">Outreach email framed for DE market · high-context cultural register applied</div><div class="a-log-time">08:05 · 45m ago</div></div></div>
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--green)"></div><div><div class="a-log-text">Proposal narrative generated for Mei Lin · persuasion framework: AIDA</div><div class="a-log-time">07:20 · 1.5h ago</div></div></div>
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--amber)"></div><div><div class="a-log-text">Tone calibration complete · CA leads · direct & low-context style</div><div class="a-log-time">06:50 · 2h ago</div></div></div>
+                <div class="a-log-item"><div class="a-log-dot" style="background:var(--blue)"></div><div><div class="a-log-text">Non-violent communication model applied · conflict de-escalation scenario</div><div class="a-log-time">05:30 · 3.5h ago</div></div></div>
+              </div>
+            </div>
+            <div class="a-box">
+              <div class="a-box-title"><span style="width:6px;height:6px;border-radius:50%;background:var(--amber)"></span>Active Knowledge Sources</div>
+              <div class="kb-grid" style="grid-template-columns:1fr 1fr">
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(255,179,71,0.1);color:var(--amber)">PSYCHOLOGY</div><div class="kb-card-title">Persuasion Theory</div><div class="kb-card-body">Cialdini's six principles — reciprocity, scarcity, authority.</div></div>
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(255,179,71,0.1);color:var(--amber)">CULTURE</div><div class="kb-card-title">High/Low Context</div><div class="kb-card-body">Hall's cultural framework for communication style.</div></div>
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(74,158,255,0.1);color:var(--blue)">FRAMING</div><div class="kb-card-title">Prospect Theory</div><div class="kb-card-body">Loss aversion, framing effects in message design.</div></div>
+                <div class="kb-card"><div class="kb-card-tag" style="background:rgba(255,179,71,0.1);color:var(--amber)">CONFLICT</div><div class="kb-card-title">NVC Model</div><div class="kb-card-body">Observation, feeling, need, request — Rosenberg's framework.</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end main-panel -->
+
+    <!-- CHAT PANEL -->
+    <div class="chat-panel" id="chatPanel">
+      <div class="resize-handle" id="resizeHandle"></div>
+      <div class="chat-header">
+        <div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:4px">Chat with agent</div>
+          <div class="chat-agent-selector" id="chatAgentSelector">
+            <button class="chat-agent-btn active" onclick="selectChatAgent('analyst',this)">Analyst</button>
+            <button class="chat-agent-btn" onclick="selectChatAgent('negotiator',this)">Negotiator</button>
+            <button class="chat-agent-btn" onclick="selectChatAgent('researcher',this)">Researcher</button>
+            <button class="chat-agent-btn" onclick="selectChatAgent('communicator',this)">Comms</button>
+          </div>
+        </div>
+        <div style="width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green)"></div>
+      </div>
+      <div class="chat-messages" id="chatMessages"></div>
+      <div class="chat-input-area">
+        <div class="chat-input-wrap">
+          <textarea class="chat-input" id="chatInput" placeholder="Ask your agent..." rows="1" onkeydown="handleChatKey(event)"></textarea>
+          <button class="chat-send" onclick="sendChat()">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 11L11 1M11 1H4M11 1V8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+</div><!-- end shell -->
+
+<script>
+// ── VIEW SWITCHING ──
+const agentGreetings = {
+  analyst: 'Analyst online. I have processed 847 tasks this session and currently have 3 anomalies queued for your review. What would you like to explore?',
+  negotiator: 'Negotiator online. 14 strategy trees cached. Latest Nash equilibrium solved for the CA market scenario. Ready for your query.',
+  researcher: 'Researcher online. 1,240 papers indexed across game theory, statistical modelling and communication frameworks. What concept shall I retrieve?',
+  communicator: 'Communicator online. 8 message templates staged and 6 cultural frameworks loaded. How can I help frame your next communication?'
+};
+let currentChatAgent = 'analyst';
+
+function showView(name, el) {
+  document.querySelectorAll('.dash-view,.form-view,.agent-view').forEach(v => {
+    v.classList.remove('active');
+    if (v.style) v.style.display = '';
+  });
+  const target = document.getElementById('view-' + name);
+  if (target) {
+    if (target.classList.contains('agent-view')) {
+      target.classList.add('active');
+    } else {
+      target.classList.add('active');
+    }
+  }
+  document.querySelectorAll('.nav-item,.agent-nav-item').forEach(i => i.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+
+function toggleAgents() {
+  const drop = document.getElementById('agents-drop');
+  const arrow = document.getElementById('agents-arrow');
+  drop.classList.toggle('open');
+  arrow.classList.toggle('open');
+}
+
+function showAgent(name) {
+  document.querySelectorAll('.dash-view,.form-view,.agent-view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-agent-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item,.agent-nav-item').forEach(i => i.classList.remove('active'));
+  document.querySelectorAll('.agent-nav-item').forEach(i => {
+    if (i.textContent.trim().toLowerCase() === name) i.classList.add('active');
+  });
+  selectChatAgent(name, null);
+}
+
+// ── TERMINAL OPTIONS ──
+function setTerminalMode(mode) {
+  const q = document.querySelector('.t-q-text');
+  const responses = {
+    run: 'Initiating analysis task. Which dataset should the Analyst agent process? Specify a source or type "auto" to use the latest ingested batch.',
+    review: 'Loading 3 flagged anomalies from pipeline_events table. Row 312 shows a 4.7σ deviation from baseline — recommend isolation and re-scoring.',
+    sync: 'Triggering full knowledge base sync. Researcher agent will re-index all 342 nodes against latest paper corpus. ETA: 3 minutes.',
+    report: 'Generating system report. Compiling stats from all 4 agents — last 24h performance, anomaly summary, and knowledge graph delta.'
+  };
+  q.innerHTML = responses[mode] + '<span class="t-cursor"></span>';
+}
+
+// ── CHAT ──
+function selectChatAgent(name, btnEl) {
+  currentChatAgent = name;
+  document.querySelectorAll('.chat-agent-btn').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  else {
+    document.querySelectorAll('.chat-agent-btn').forEach(b => {
+      if (b.textContent.toLowerCase().startsWith(name.substring(0,4))) b.classList.add('active');
+    });
+  }
+  const msgs = document.getElementById('chatMessages');
+  msgs.innerHTML = '';
+  const history = preloadedChats[name] || [];
+  history.forEach(m => addMsg(m.type, m.text, name));
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+const preloadedChats = {
+  analyst: [
+    {type:'agent', text:'Analyst online — DeepSeek-R1 70B loaded. 847 tasks processed this session. 3 anomalies queued. What would you like to explore?'},
+    {type:'user',  text:'Run a Bayesian regression on the Q2 lead conversion dataset.'},
+    {type:'agent', text:'Running Bayesian regression on Q2 lead conversion data...<br><br>Result: <strong>94.2% accuracy</strong> on hold-out set. Posterior distribution shows strong weight on intent_score and industry_match features. Credible interval (95%): [0.91, 0.97].<br><br>Recommendation: leads with intent_score > 7.5 convert at 3.2x the baseline rate. Flag as Priority A.'},
+    {type:'user',  text:'What are the 3 anomalies you mentioned?'},
+    {type:'agent', text:'Anomalies detected via Isolation Forest (threshold: 3sigma):<br><br>1. <strong>Row 312 — pipeline_events</strong> · 4.7sigma deviation · lead scored 9.8 but never received outreach · possible webhook failure<br>2. <strong>Row 891 — lead_scores</strong> · Score flip from 3.1 to 9.4 in 40 minutes · manual override suspected<br>3. <strong>Row 1,204 — bookings</strong> · Discovery call booked but no matching lead record · orphaned entry<br><br>Recommend reviewing rows 312 and 1,204 first — both suggest pipeline gaps.'},
+    {type:'user',  text:'Give me a 30-day lead volume forecast.'},
+    {type:'agent', text:'Time-series forecast complete (ARIMA + seasonal decomposition):<br><br>Conservative: 38 leads/month (-12% vs current)<br>Baseline: 49 leads/month (+8%)<br>Optimistic: 59 leads/month (+31%) — requires Reddit + Apollo outreach to be active<br><br>Confidence intervals widen after day 18 due to seasonality uncertainty. Recommend re-running weekly.'},
+  ],
+  negotiator: [
+    {type:'agent', text:'Negotiator online — DeepSeek-R1 70B. 14 strategy trees cached. Nash equilibrium solved for CA market scenario. Ready for your query.'},
+    {type:'user',  text:'A German SaaS client is pushing back on the $1,497 Growth package. How should I handle it?'},
+    {type:'agent', text:'Analysing payoff matrix for DE market negotiation...<br><br><strong>BATNA Analysis:</strong> Your reservation price is $997 (Starter). Their estimated ceiling is ~$1,800. ZOPA is $500 wide — strong position.<br><br><strong>Recommended strategy:</strong> Do not concede on price first. Offer value adds: extended onboarding (2h to 4h) or a 3rd workflow. DE clients respond to thoroughness over discounts.<br><br><strong>Anchor move:</strong> Reframe as "less than one hire-hour per day of automation." Loss aversion framing works well in high-context cultures.'},
+    {type:'user',  text:'What if they still say it is too expensive?'},
+    {type:'agent', text:'Run the ZOPA probe: ask "What would make this work for your budget?" — reveals their reservation price without you conceding.<br><br>If they go below $997, offer a delayed payment split: 50% now, 50% after first measurable result (80% reduction in processing time). Reduces perceived risk.<br><br><strong>Walk-away signal:</strong> If they reference a competitor by name, they are anchoring. Counter by restating your differentiation: local inference, zero per-call costs, full data ownership.'},
+  ],
+  researcher: [
+    {type:'agent', text:'Researcher online — DeepSeek-R1 70B. 1,240 papers indexed. 342 concept nodes active. Vector store healthy. What shall I retrieve?'},
+    {type:'user',  text:'What do we know about multi-agent AI architectures in production?'},
+    {type:'agent', text:'Retrieving... 14 high-relevance nodes found.<br><br><strong>Key findings:</strong><br>Supervisor-Worker is the dominant production pattern (2023-2025). Shared memory bus reduces inter-agent coupling by ~60%. Reflect loops reduce repeated task failures by 30-40%.<br><br>Cross-reference: our SpectreFlow system implements all 3 patterns. Strongest match: "Autonomous Agent Design Patterns" — indexed 3 days ago.'},
+    {type:'user',  text:'Index the DeepSeek-R1 technical report and summarise the key architecture decisions.'},
+    {type:'agent', text:'Fetching DeepSeek-R1 technical report... indexing complete. New node: <strong>DeepSeek-R1 Architecture</strong>.<br><br>Key decisions: MoE with 671B total params (37B activated per token). GRPO replaces PPO for reasoning — more stable training. Chain-of-thought baked into pretraining. 70B dense variant achieves 97.3% of full model on reasoning benchmarks.<br><br>Connected to 8 existing nodes. Graph updated.'},
+  ],
+  communicator: [
+    {type:'agent', text:'Communicator online — DeepSeek-R1 70B. 8 templates staged. 6 cultural frameworks loaded. 12 tone profiles active. How can I help?'},
+    {type:'user',  text:'Draft a cold outreach to a Head of Ops at a logistics firm in Toronto. Pitch invoice automation.'},
+    {type:'agent', text:'CA market calibration: low-context, direct, ROI-first framing...<br><br><strong>Subject:</strong> Cut your invoice processing time by 80% — no new software<br><br>Hi [Name], your team is probably spending 10+ hours a week on invoice approvals. I built an automation pipeline that handles that end-to-end in under 30 seconds per invoice. We deployed it for a logistics firm last month — 3-day turnaround to same-day, zero new hires.<br><br>Worth a 20-min call? [cal.com/spectreflow] — SF / Spectre Flow<br><br><strong>Tone: 8.7/10</strong> · AIDA structure · social proof · frictionless CTA'},
+    {type:'user',  text:'Now rework it for a German enterprise client, more formal.'},
+    {type:'agent', text:'Switching to high-context formal register — DE enterprise calibration applied...<br><br><strong>Betreff:</strong> Automatisierung der Rechnungsverarbeitung — 80% Effizienzgewinn<br><br>Sehr geehrte/r [Name], im Rahmen meiner Arbeit im Bereich KI-Infrastruktur habe ich ein System entwickelt, das die manuelle Rechnungsbearbeitung vollstaendig automatisiert. Ein vergleichbares Logistikunternehmen reduzierte die Durchlaufzeit von 3 Tagen auf denselben Tag.<br><br>Gerne stelle ich Ihnen die Umsetzung in einem 20-minuetigen Gespraech vor.<br><br>Mit freundlichen Gruessen, SF · Spectre Flow<br><br><strong>Note:</strong> Formal "Sie", credentials-first, passive construction — standard DE B2B cold outreach.'},
+  ],
+};
+
+function addMsg(type, text, agentName) {
+  const msgs = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ' + type;
+  if (type === 'agent') {
+    div.innerHTML = `<div class="msg-from">${agentName || currentChatAgent} · deepseek-r1 70b</div>${text}`;
+  } else {
+    div.textContent = text;
+  }
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+const agentReplies = {
+  analyst: [
+    "Running statistical analysis on the specified parameters. Bayesian regression indicates a 94.2% confidence interval on your query.",
+    "Anomaly detected in the dataset you referenced. Isolation Forest scoring places it at 4.7σ — flagging for manual review.",
+    "Time-series projection complete. Three scenarios generated: conservative (−12%), baseline (+8%), optimistic (+31%) for the 30-day window.",
+    "Correlation matrix computed. Strong positive correlation (r=0.84) found between market intent score and package tier selection."
+  ],
+  negotiator: [
+    "Nash equilibrium analysis complete. Under the specified payoff matrix, the dominant strategy is to hold on pricing until the counterparty reveals their BATNA.",
+    "Shapley value computation done. Stakeholder A receives 38% of the coalition value — fairest distribution given their marginal contribution.",
+    "Mixed strategy equilibrium found. Optimal randomisation: 62% strategy A, 38% strategy B for the given competitive scenario.",
+    "ZOPA analysis: your reservation price is $297, counterparty's estimated ceiling is $450. Zone of agreement is $148 wide — proceed with anchoring high."
+  ],
+  researcher: [
+    "Found 14 relevant papers on that concept. Highest-cited: Harsanyi (1967) on incomplete information games — shall I extract the key theorems?",
+    "Concept cluster identified: 'information asymmetry' maps to 23 nodes in the knowledge graph. Signalling theory and screening are the strongest links.",
+    "Citation network built. The 'bounded rationality' cluster has 3 dense sub-communities — Herbert Simon's work is the primary hub node.",
+    "Cross-referencing complete. Your query matches 8 indexed papers with 94%+ semantic similarity. Top result: Aumann & Schelling on equilibrium selection."
+  ],
+  communicator: [
+    "Message framed using AIDA structure. Opening hook targets loss aversion — the DE market responds strongly to risk mitigation framing.",
+    "Cultural register calibrated for CA market. Direct, low-context communication style applied. Tone confidence score: 8.4/10.",
+    "Persuasion analysis complete. Applying Cialdini's social proof and authority principles. Recommended insertion points marked in the draft.",
+    "NVC framework applied to your conflict scenario. Observation separated from evaluation. Needs clearly articulated without blame attribution."
+  ]
+};
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  addMsg('user', text);
+  input.value = '';
+  setTimeout(() => {
+    const replies = agentReplies[currentChatAgent];
+    const reply = replies[Math.floor(Math.random() * replies.length)];
+    addMsg('agent', reply);
+  }, 600 + Math.random() * 600);
+}
+
+function handleChatKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+}
+
+// Init: load analyst chat on page load
+window.addEventListener('DOMContentLoaded', () => {
+  selectChatAgent('analyst', document.querySelector('.chat-agent-btn.active'));
+});
+
+// ── RESIZE HANDLE ──
+const resizeHandle = document.getElementById('resizeHandle');
+const chatPanel = document.getElementById('chatPanel');
+let isResizing = false, startX = 0, startWidth = 0;
+
+resizeHandle.addEventListener('mousedown', e => {
+  isResizing = true;
+  startX = e.clientX;
+  startWidth = chatPanel.offsetWidth;
+  resizeHandle.classList.add('dragging');
+  document.body.style.cursor = 'ew-resize';
+  document.body.style.userSelect = 'none';
+});
+document.addEventListener('mousemove', e => {
+  if (!isResizing) return;
+  const delta = startX - e.clientX;
+  const newWidth = Math.max(200, Math.min(600, startWidth + delta));
+  chatPanel.style.width = newWidth + 'px';
+});
+document.addEventListener('mouseup', () => {
+  isResizing = false;
+  resizeHandle.classList.remove('dragging');
+  document.body.style.cursor = '';
+  document.body.style.userSelect = '';
+});
+
+// ── 3D KNOWLEDGE GRAPH (Three.js) ──
+const nodeData = [
+  {id:'nash-001',label:'Nash Equilibrium',tag:'GAME THEORY',color:'#47ff8a',body:'Pure and mixed strategy equilibria in non-cooperative games. Best-response correspondence defines stable strategy profiles.'},
+  {id:'stat-001',label:'Bayesian Inference',tag:'STATISTICS',color:'#4a9eff',body:'Prior-to-posterior belief updating via Bayes theorem. Foundation for probabilistic reasoning under uncertainty.'},
+  {id:'neg-001',label:'BATNA / ZOPA',tag:'NEGOTIATION',color:'#22d97a',body:'Best Alternative to Negotiated Agreement and Zone of Possible Agreement. Core frameworks for reservation price analysis.'},
+  {id:'comm-001',label:'Persuasion Theory',tag:'PSYCHOLOGY',color:'#ffb347',body:"Cialdini's six influence principles: reciprocity, commitment, social proof, authority, liking, scarcity."},
+  {id:'stat-002',label:'Regression Analysis',tag:'MODELLING',color:'#4a9eff',body:'OLS, ridge, and lasso regression. Bias-variance tradeoff and regularisation for predictive modelling.'},
+  {id:'game-001',label:"Prisoner's Dilemma",tag:'GAME THEORY',color:'#47ff8a',body:'Classic two-player non-zero-sum game illustrating conflict between individual and collective rationality.'},
+  {id:'neg-002',label:'Anchoring Effects',tag:'NEGOTIATION',color:'#22d97a',body:'First offer anchors the final outcome. Research shows 4-8% shift per $100 anchor displacement.'},
+  {id:'comm-002',label:'High/Low Context',tag:'CULTURE',color:'#ffb347',body:"Hall's cultural dimension. High-context (DE, JP) rely on implicit cues; low-context (CA, AU) prefer explicit direct communication."},
+  {id:'stat-003',label:'Anomaly Detection',tag:'DETECTION',color:'#ff4757',body:'Isolation Forest, z-score, and DBSCAN methods for identifying outliers in multivariate datasets.'},
+  {id:'game-002',label:'Shapley Values',tag:'COOPERATIVE',color:'#a855f7',body:'Fair attribution of payoffs in cooperative games. Each player receives their marginal contribution averaged over all coalitions.'},
+  {id:'res-001',label:'Mechanism Design',tag:'ECONOMICS',color:'#a855f7',body:'Reverse game theory — design rules to achieve desired outcomes given rational, self-interested agents.'},
+  {id:'comm-003',label:'Prospect Theory',tag:'FRAMING',color:'#ffb347',body:'Kahneman & Tversky: losses feel ~2.25× larger than equivalent gains. Shapes message framing strategy.'},
+  {id:'stat-004',label:'Time-Series',tag:'FORECASTING',color:'#4a9eff',body:'ARIMA, seasonal decomposition, and exponential smoothing for temporal data modelling.'},
+  {id:'neg-003',label:'Dominant Strategy',tag:'STRATEGY',color:'#22d97a',body:"A strategy that yields higher payoff regardless of opponent's choice. Iterated elimination reduces complex games."},
+  {id:'res-002',label:'Bounded Rationality',tag:'COGNITION',color:'#a855f7',body:"Simon's satisficing model — agents seek 'good enough' solutions due to cognitive and information constraints."},
+  {id:'comm-004',label:'NVC Model',tag:'CONFLICT',color:'#ffb347',body:"Rosenberg's Non-Violent Communication: observation, feeling, need, request. Separates facts from evaluations."},
+  {id:'stat-005',label:'Correlation',tag:'STATISTICS',color:'#4a9eff',body:'Pearson, Spearman, and Granger causality. Confounders, instrumental variables, and causal inference basics.'},
+  {id:'game-003',label:'Evolutionary Games',tag:'DYNAMICS',color:'#a855f7',body:'Replicator dynamics and evolutionarily stable strategies. Models how strategies spread through populations.'},
+  {id:'neg-004',label:'Info Asymmetry',tag:'INFORMATION',color:'#4a9eff',body:"Akerlof's lemons problem, Spence's signalling, and Stiglitz's screening — unequal information affects market outcomes."},
+  {id:'res-003',label:'Citation Networks',tag:'RESEARCH',color:'#a855f7',body:'PageRank-style analysis of academic citation graphs to identify foundational and emerging influential papers.'},
+  {id:'comm-005',label:'AIDA Framework',tag:'MARKETING',color:'#ffb347',body:'Attention, Interest, Desire, Action — classic copywriting funnel for structuring persuasive communication.'},
+  {id:'stat-006',label:'Monte Carlo',tag:'SIMULATION',color:'#4a9eff',body:'Random sampling to estimate complex distributions. Used in risk analysis, option pricing, and forecasting.'},
+  {id:'game-004',label:'Repeated Games',tag:'GAME THEORY',color:'#47ff8a',body:'Infinite repetition enables cooperation via Folk Theorem. Tit-for-tat emerges as robust strategy in iterated PD.'},
+  {id:'neg-005',label:'Integrative Bargain',tag:'NEGOTIATION',color:'#22d97a',body:'Expanding the pie before dividing it. Identifying complementary interests to create mutual-gain solutions.'},
+  {id:'res-004',label:'Semantic Embeddings',tag:'NLP',color:'#2dd4bf',body:'Dense vector representations of text. Cosine similarity enables conceptual retrieval beyond keyword matching.'},
+  {id:'comm-006',label:'Emotional IQ',tag:'PSYCHOLOGY',color:'#ffb347',body:"Goleman's EQ model: self-awareness, self-regulation, motivation, empathy, social skills in interaction."},
+  {id:'stat-007',label:'Hypothesis Testing',tag:'STATISTICS',color:'#4a9eff',body:'Null hypothesis, p-values, Type I/II errors. Power analysis for sample size determination.'},
+  {id:'game-005',label:'Auction Theory',tag:'ECONOMICS',color:'#a855f7',body:'English, Dutch, sealed-bid, and Vickrey auctions. Revenue equivalence theorem and optimal auction design.'},
+];
+
+const edgePairs = [[0,2],[0,13],[0,5],[1,4],[1,6],[1,16],[1,18],[1,22],[2,7],[3,11],[3,20],[3,25],[4,12],[5,23],[6,24],[7,15],[8,16],[9,10],[10,17],[10,27],[11,20],[12,21],[13,23],[14,18],[14,19],[15,25],[16,26],[17,9],[18,9],[19,24],[21,3],[22,1],[23,4],[24,14],[25,6],[26,27],[0,14],[1,8],[3,26],[5,7],[9,20],[12,3],[15,22]];
+
+(function initGraph3D() {
+  const wrap = document.querySelector('.graph-canvas-wrap');
+  const canvas = document.getElementById('knowledgeGraph');
+  const ctx = canvas.getContext('2d');
+
+  // ── state ──
+  let rotX = 0.25, rotY = 0.4, zoom = 0.72;
+  let isDragging = false, prevMX = 0, prevMY = 0;
+  let autoRotate = true;
+  let showLabels = true;
+  let hoveredIdx = -1;
+  let pts = [];   // projected {sx,sy,sz,depth} per node
+  let stars = [];
+
+  // ── 3D node positions: Fibonacci sphere + force relaxation ──
+  const N = nodeData.length;
+  const pos3 = nodeData.map((_, i) => {
+    const phi = Math.acos(1 - 2*(i+0.5)/N);
+    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+    const r = 180 + (Math.random()-0.5)*30;
+    return { x: r*Math.sin(phi)*Math.cos(theta), y: r*Math.sin(phi)*Math.sin(theta), z: r*Math.cos(phi), vx:0, vy:0, vz:0 };
+  });
+
+  // Force relax 200 ticks in 3D
+  for (let t = 0; t < 200; t++) {
+    const fx = new Float64Array(N), fy = new Float64Array(N), fz = new Float64Array(N);
+    // repulsion
+    for (let i = 0; i < N; i++) for (let j = i+1; j < N; j++) {
+      const dx = pos3[j].x-pos3[i].x, dy = pos3[j].y-pos3[i].y, dz = pos3[j].z-pos3[i].z;
+      const d2 = dx*dx+dy*dy+dz*dz+1, d = Math.sqrt(d2);
+      const f = 2200/d2;
+      fx[i]-=f*dx/d; fy[i]-=f*dy/d; fz[i]-=f*dz/d;
+      fx[j]+=f*dx/d; fy[j]+=f*dy/d; fz[j]+=f*dz/d;
+    }
+    // attraction along edges
+    edgePairs.forEach(([a,b]) => {
+      if (!pos3[a]||!pos3[b]) return;
+      const dx=pos3[b].x-pos3[a].x, dy=pos3[b].y-pos3[a].y, dz=pos3[b].z-pos3[a].z;
+      const d=Math.max(Math.sqrt(dx*dx+dy*dy+dz*dz),1), f=(d-140)*0.022;
+      fx[a]+=f*dx/d; fy[a]+=f*dy/d; fz[a]+=f*dz/d;
+      fx[b]-=f*dx/d; fy[b]-=f*dy/d; fz[b]-=f*dz/d;
+    });
+    // center gravity + integrate
+    pos3.forEach((p,i) => {
+      p.vx=(p.vx+fx[i]-p.x*0.003)*0.65; p.vy=(p.vy+fy[i]-p.y*0.003)*0.65; p.vz=(p.vz+fz[i]-p.z*0.003)*0.65;
+      p.x+=p.vx; p.y+=p.vy; p.z+=p.vz;
+    });
+  }
+
+  // Star field
+  for (let i = 0; i < 260; i++) {
+    stars.push({ x:(Math.random()-0.5)*700, y:(Math.random()-0.5)*700, z:(Math.random()-0.5)*700 });
+  }
+
+  // ── hex to rgb ──
+  function hexRGB(h) {
+    const n = parseInt(h.slice(1),16);
+    return [(n>>16)&255,(n>>8)&255,n&255];
+  }
+
+  // ── 3D → 2D perspective projection ──
+  function project(x3,y3,z3, W,H) {
+    // rotate Y then X
+    const cosY=Math.cos(rotY), sinY=Math.sin(rotY);
+    const cosX=Math.cos(rotX), sinX=Math.sin(rotX);
+    // rotate around Y
+    const rx1 = x3*cosY + z3*sinY;
+    const ry1 = y3;
+    const rz1 = -x3*sinY + z3*cosY;
+    // rotate around X
+    const rx2 = rx1;
+    const ry2 = ry1*cosX - rz1*sinX;
+    const rz2 = ry1*sinX + rz1*cosX;
+    // perspective
+    const fov = 340 * zoom;
+    const camZ = 340;
+    const dz = camZ + rz2;
+    if (dz < 1) return null;
+    const scale = fov / dz;
+    return { sx: W/2 + rx2*scale, sy: H/2 - ry2*scale, scale, depth: rz2 };
+  }
+
+  function resize() {
+    canvas.width  = wrap.clientWidth;
+    canvas.height = wrap.clientHeight;
+  }
+
+  function draw() {
+    const W = canvas.width, H = canvas.height;
+    if (!W || !H) { requestAnimationFrame(draw); return; }
+
+    if (autoRotate && !isDragging) rotY += 0.004;
+
+    // background
+    ctx.fillStyle = '#080e24';
+    ctx.fillRect(0,0,W,H);
+
+    // subtle dot grid
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    const gs = 22;
+    for (let gx = gs; gx < W; gx += gs)
+      for (let gy = gs; gy < H; gy += gs) {
+        ctx.beginPath(); ctx.arc(gx,gy,0.8,0,Math.PI*2); ctx.fill();
+      }
+
+    // project nodes
+    pts = pos3.map((p,i) => {
+      const proj = project(p.x,p.y,p.z,W,H);
+      return proj ? { ...proj, i } : null;
+    });
+
+    // draw edges (back to front depth sort)
+    edgePairs.forEach(([a,b]) => {
+      const pa = pts[a], pb = pts[b];
+      if (!pa||!pb) return;
+      const avgDepth = (pa.depth+pb.depth)/2;
+      const fogA = Math.min(1, Math.max(0, (avgDepth+220)/320)) * 0.45;
+      ctx.beginPath();
+      ctx.moveTo(pa.sx,pa.sy);
+      ctx.lineTo(pb.sx,pb.sy);
+      ctx.strokeStyle = `rgba(180,210,255,${fogA.toFixed(2)})`;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    });
+
+    // sort nodes back to front
+    const sorted = pts.filter(Boolean).sort((a,b) => a.depth-b.depth);
+
+    sorted.forEach(({sx,sy,scale,depth,i}) => {
+      const d = nodeData[i];
+      const isHover = i === hoveredIdx;
+      const [r,g,b] = hexRGB(d.color);
+      const fog = Math.min(1, Math.max(0.3, (depth+220)/300));
+      const nodeR = Math.max(2, scale * (isHover ? 6.5 : 4.5));
+
+      // glow
+      if (isHover || scale > 0.9) {
+        const glowR = nodeR * 2.5;
+        const grad = ctx.createRadialGradient(sx,sy,nodeR*0.3, sx,sy,glowR);
+        grad.addColorStop(0, `rgba(${r},${g},${b},${(isHover?0.35:0.12)*fog})`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.beginPath(); ctx.arc(sx,sy,glowR,0,Math.PI*2);
+        ctx.fillStyle = grad; ctx.fill();
+      }
+
+      // sphere with radial gradient for 3D look
+      const grad2 = ctx.createRadialGradient(sx-nodeR*0.3, sy-nodeR*0.3, nodeR*0.1, sx,sy,nodeR);
+      grad2.addColorStop(0, `rgba(${Math.min(255,r+80)},${Math.min(255,g+80)},${Math.min(255,b+80)},${fog})`);
+      grad2.addColorStop(0.6, `rgba(${r},${g},${b},${fog})`);
+      grad2.addColorStop(1, `rgba(${Math.max(0,r-60)},${Math.max(0,g-60)},${Math.max(0,b-60)},${fog})`);
+      ctx.beginPath(); ctx.arc(sx,sy,nodeR,0,Math.PI*2);
+      ctx.fillStyle = grad2; ctx.fill();
+
+      // rim
+      ctx.strokeStyle = isHover ? `rgba(255,255,255,0.9)` : `rgba(${r},${g},${b},${(fog*0.5).toFixed(2)})`;
+      ctx.lineWidth = isHover ? 1.5 : 0.6;
+      ctx.stroke();
+
+      // label — only draw if facing front half and not crowded
+      if (showLabels && depth > -60) {
+        const fs = Math.max(7, Math.min(11, scale*10));
+        ctx.font = `${isHover?'bold ':''} ${fs}px "Space Mono",monospace`;
+        const lw = ctx.measureText(d.label).width;
+        const lx = sx, ly = sy - nodeR - 4;
+
+        // label background pill
+        ctx.fillStyle = `rgba(13,21,53,${(fog*0.82).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(lx-lw/2-3, ly-fs, lw+6, fs+2, 2)
+                      : ctx.rect(lx-lw/2-3, ly-fs, lw+6, fs+2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(255,255,255,${Math.min(1,(isHover?1:0.75)*fog).toFixed(2)})`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(d.label, lx, ly);
+      }
+    });
+
+    requestAnimationFrame(draw);
+  }
+
+  // ── hit test: find node near mouse ──
+  function hitTest(mx, my) {
+    let best = -1, bestD = 14;
+    pts.forEach(p => {
+      if (!p) return;
+      const d = Math.hypot(p.sx-mx, p.sy-my);
+      const r = Math.max(2, p.scale*(hoveredIdx===p.i?6.5:4.5)) + 4;
+      if (d < r && d < bestD) { bestD = d; best = p.i; }
+    });
+    return best;
+  }
+
+  // ── events ──
+  canvas.addEventListener('mousedown', e => {
+    isDragging = true; autoRotate = false;
+    prevMX = e.clientX; prevMY = e.clientY;
+  });
+  window.addEventListener('mouseup', () => { isDragging = false; });
+
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (isDragging) {
+      rotY += (e.clientX - prevMX) * 0.007;
+      rotX += (e.clientY - prevMY) * 0.007;
+      rotX = Math.max(-1.4, Math.min(1.4, rotX));
+      prevMX = e.clientX; prevMY = e.clientY;
+      document.getElementById('nodeTooltip').style.display = 'none';
+      return;
+    }
+    const hit = hitTest(mx, my);
+    hoveredIdx = hit;
+    canvas.style.cursor = hit >= 0 ? 'pointer' : 'grab';
+    if (hit >= 0) {
+      const d = nodeData[hit];
+      const tt = document.getElementById('nodeTooltip');
+      document.getElementById('ttTitle').textContent = d.label;
+      const tagEl = document.getElementById('ttTag');
+      tagEl.textContent = d.tag;
+      tagEl.style.background = d.color + '22';
+      tagEl.style.color = d.color;
+      document.getElementById('ttBody').textContent = d.body;
+      tt.style.left = Math.min(mx+14, canvas.width-240) + 'px';
+      tt.style.top  = Math.min(my+14, canvas.height-120) + 'px';
+      tt.style.display = 'block';
+    } else {
+      document.getElementById('nodeTooltip').style.display = 'none';
+    }
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    hoveredIdx = -1;
+    document.getElementById('nodeTooltip').style.display = 'none';
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom = Math.max(0.35, Math.min(3.5, zoom * (e.deltaY > 0 ? 0.92 : 1.09)));
+  }, { passive: false });
+
+  window.addEventListener('resize', resize);
+
+  window.resetCamera = () => { rotX=0.25; rotY=0.4; zoom=0.72; autoRotate=true; };
+  window.toggleLabels = () => { showLabels = !showLabels; };
+
+  resize();
+  draw();
+})();
+
+// ── MINI BAR CHARTS ──
+function buildMiniChart(id, color, data) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = '';
+  const max = Math.max(...data);
+  data.forEach(v => {
+    const b = document.createElement('div');
+    b.className = 'ap-bar';
+    const pct = Math.round((v / max) * 100);
+    b.style.height = pct + '%';
+    b.style.background = color;
+    b.style.opacity = '0.5';
+    el.appendChild(b);
+  });
+}
+
+buildMiniChart('chart-analyst', '#4a9eff', [60,75,55,90,70,85,84]);
+buildMiniChart('chart-negotiator', '#47ff8a', [40,55,45,65,50,60,61]);
+buildMiniChart('chart-researcher', '#a855f7', [55,65,60,78,70,72,73]);
+buildMiniChart('chart-communicator', '#ffb347', [25,38,30,44,35,40,42]);
+</script>
+</body>
+</html>
